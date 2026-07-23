@@ -1,6 +1,16 @@
-import { GarminConnect } from 'garmin-connect';
+import GarminConnectModule from 'garmin-connect';
 import { BadRequestError } from '../../shared/errors.js';
 import type { SportType } from '../activities/xpCoin.calculator.js';
+
+// `garmin-connect` defines its named export via a getter
+// (Object.defineProperty), which Node's ESM/CJS interop doesn't always
+// statically detect for named imports — importing the default (the whole
+// CJS `exports` object) and destructuring at runtime is reliable either way.
+const { GarminConnect } = GarminConnectModule as unknown as {
+  GarminConnect: new (credentials?: { username: string; password: string }) => InstanceType<
+    typeof import('garmin-connect').GarminConnect
+  >;
+};
 
 // Kept as loosely-typed local shapes rather than importing garmin-connect's
 // internal dist/garmin/types/* paths, which aren't part of its declared
