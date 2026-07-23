@@ -1,5 +1,6 @@
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
 import { env } from './config/env.js';
 import { HttpError } from './shared/errors.js';
 import { logger } from './shared/logger.js';
@@ -12,6 +13,7 @@ import { avatarRouter } from './modules/avatar/avatar.routes.js';
 import { garminRouter } from './modules/garmin/garmin.routes.js';
 import { garminWebhookRouter } from './modules/garmin/garmin.webhook.routes.js';
 import { garminMockRouter } from './modules/garmin/garmin.mock.routes.js';
+import { garminUnofficialRouter } from './modules/garmin/garmin.unofficial.routes.js';
 
 export function createApp() {
   const app = express();
@@ -27,6 +29,7 @@ export function createApp() {
   app.use(avatarRouter);
   app.use(garminRouter);
   app.use(garminWebhookRouter);
+  app.use(garminUnofficialRouter);
 
   if (env.NODE_ENV !== 'production') {
     app.use(garminMockRouter);
@@ -35,6 +38,9 @@ export function createApp() {
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof HttpError) {
       return res.status(err.status).json({ error: err.message });
+    }
+    if (err instanceof ZodError) {
+      return res.status(400).json({ error: err.issues.map((issue) => issue.message).join('; ') });
     }
     logger.error(err);
     res.status(500).json({ error: 'Internal server error' });

@@ -25,3 +25,24 @@ export function findConnectionByGarminUserId(garminUserId: string) {
 export function findConnectionByUserId(userId: string) {
   return db.select().from(garminConnections).where(eq(garminConnections.userId, userId)).get();
 }
+
+/**
+ * Used by the unofficial (username/password) Garmin login flow, where there
+ * is no OAuth1.0a token/secret pair — instead `tokensJson` holds the
+ * serialized Garmin Connect session tokens (see
+ * garmin.unofficial.client.ts). Replaces any existing connection for the
+ * user so re-connecting doesn't leave stale rows behind.
+ */
+export function upsertUnofficialGarminConnection(userId: string, garminUserId: string, tokensJson: string) {
+  db.delete(garminConnections).where(eq(garminConnections.userId, userId)).run();
+  db.insert(garminConnections)
+    .values({ id: nanoid(), userId, garminUserId, accessToken: tokensJson, accessTokenSecret: '' })
+    .run();
+}
+
+export function updateGarminConnectionTokens(userId: string, tokensJson: string) {
+  db.update(garminConnections)
+    .set({ accessToken: tokensJson })
+    .where(eq(garminConnections.userId, userId))
+    .run();
+}

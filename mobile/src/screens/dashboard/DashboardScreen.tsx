@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchProgression } from '../../api/activities.api';
 import { fetchAvatar } from '../../api/avatar.api';
 import { fetchShopItems } from '../../api/shop.api';
-import { simulateGarminActivity } from '../../api/garmin.api';
+import { simulateGarminActivity, syncGarminActivities } from '../../api/garmin.api';
 import { MonkeyAvatar } from '../../components/MonkeyAvatar/MonkeyAvatar';
 import { XpBar } from '../../components/XpBar';
 import { CoinBalance } from '../../components/CoinBalance';
@@ -22,6 +22,8 @@ export function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [simulating, setSimulating] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const progressionQuery = useQuery({ queryKey: ['progression'], queryFn: fetchProgression });
   const avatarQuery = useQuery({ queryKey: ['avatar'], queryFn: fetchAvatar });
@@ -37,6 +39,27 @@ export function DashboardScreen() {
       ]);
     } finally {
       setSimulating(null);
+    }
+  }
+
+  async function handleSync() {
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const result = await syncGarminActivities();
+      setSyncMessage(
+        result.newActivities > 0
+          ? `¡${result.newActivities} actividad(es) nueva(s)! +${result.xpGained} XP, +${result.coinsGained} 🪙`
+          : 'Ya estás al día, no hay actividades nuevas.'
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['progression'] }),
+        queryClient.invalidateQueries({ queryKey: ['activities'] }),
+      ]);
+    } catch {
+      setSyncMessage('No se pudo sincronizar con Garmin.');
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -69,6 +92,15 @@ export function DashboardScreen() {
           xpNeededForNextLevel={progression.xpNeededForNextLevel}
         />
       )}
+
+      <TouchableOpacity style={styles.syncButton} onPress={handleSync} disabled={syncing}>
+        {syncing ? (
+          <ActivityIndicator color={colors.text} />
+        ) : (
+          <Text style={styles.syncButtonText}>🔄 Sincronizar Garmin</Text>
+        )}
+      </TouchableOpacity>
+      {syncMessage && <Text style={styles.syncMessage}>{syncMessage}</Text>}
 
       <View style={styles.devSection}>
         <Text style={styles.devTitle}>Simular actividad (modo desarrollo)</Text>
@@ -115,4 +147,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   devButtonText: { color: colors.text, fontWeight: '600' },
+  syncButton: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    marginTop: spacing.md,
+  },
+  syncButtonText: { color: colors.text, fontWeight: '700' },
+  syncMessage: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: spacing.sm },
 });

@@ -4,6 +4,32 @@ export function startGarminConnect() {
   return apiRequest<{ authorizeUrl: string }>('/garmin/connect', { method: 'POST' });
 }
 
+/**
+ * Connects Garmin using the user's normal Garmin Connect email/password —
+ * no Garmin Developer Program approval needed. See
+ * backend/src/modules/garmin/garmin.unofficial.client.ts for how the
+ * password is used only transiently and never stored.
+ */
+export function connectGarminUnofficial(email: string, password: string) {
+  return apiRequest<{ connected: true }>('/garmin/connect/unofficial', {
+    method: 'POST',
+    body: { email, password },
+  });
+}
+
+export interface GarminSyncResult {
+  checked: number;
+  newActivities: number;
+  xpGained: number;
+  coinsGained: number;
+}
+
+/** Pulls recent activities from Garmin Connect and awards XP/coins for any
+ * new ones. Call this on pull-to-refresh or after connecting. */
+export function syncGarminActivities() {
+  return apiRequest<GarminSyncResult>('/garmin/sync', { method: 'POST' });
+}
+
 export interface SimulateActivityInput {
   sportType: 'running' | 'swimming' | 'cycling';
   distanceMeters: number;

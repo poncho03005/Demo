@@ -43,10 +43,35 @@ si usas iOS simulator (`http://localhost:3000`) o un backend desplegado.
 
 ## Conectar Garmin de verdad
 
-La integración con Garmin está construida detrás de una interfaz
-(`GarminClient`) con una implementación mock que ya está enchufada por
-defecto, así que todo el sistema (XP, monedas, tienda, avatar) se puede
-probar hoy mismo sin esperar a Garmin. Para conectar la cuenta real:
+Hay **dos formas** de conectar una cuenta real de Garmin, con tradeoffs distintos:
+
+### Opción A (ya activa por defecto): login no oficial con email/contraseña
+
+La app usa hoy `POST /garmin/connect/unofficial` (ver
+`backend/src/modules/garmin/garmin.unofficial.client.ts`), que inicia sesión
+directamente con tu email y contraseña normales de Garmin Connect (vía la
+librería `garmin-connect`) — **sin necesitar aprobación de Garmin ni cuenta
+de developer**. La pantalla "Conectar Garmin" de la app ya pide estas
+credenciales.
+
+- La contraseña se usa solo una vez, en memoria, para obtener los tokens de
+  sesión de Garmin (OAuth1 + OAuth2); **nunca se guarda**. Los tokens sí se
+  guardan (columna `access_token` de `garmin_connections`) para que la sesión
+  "se quede conectada" sin pedir la contraseña de nuevo — el token OAuth2 se
+  refresca automáticamente a partir del OAuth1, que dura mucho más.
+- Como no hay webhook en este modo, las actividades no llegan solas: la app
+  llama a `POST /garmin/sync` (botón "🔄 Sincronizar Garmin" en el Dashboard)
+  para traer las actividades recientes y otorgar XP/monedas.
+- Limitaciones a tener en cuenta: no es un método soportado oficialmente por
+  Garmin (puede romperse si cambian su web), y no funciona si tu cuenta tiene
+  verificación en dos pasos (2FA) activada — tendrías que desactivarla
+  temporalmente para conectar.
+
+### Opción B: API oficial (Garmin Health API)
+
+La integración oficial también está construida detrás de una interfaz
+(`GarminClient`) con una implementación mock ya enchufada, así que en
+cualquier momento se puede migrar a un webhook real y soportado oficialmente:
 
 1. Crea una cuenta en [developer.garmin.com](https://developer.garmin.com) y
    solicita acceso al **Health API** (requiere revisión de Garmin).
