@@ -1,0 +1,9 @@
+{
+  "userId": "mock-garmin-user-fixture",
+  "summaryId": "fixture-cycling-001",
+  "activityType": "cycling",
+  "distanceInMeters": 32000,
+  "durationInSeconds": 5400,
+  "averageHeartRateInBeatsPerMinute": 132,
+  "startTimeInSeconds": 1753287200
+}

@@ -1,0 +1,9 @@
+{
+  "userId": "mock-garmin-user-fixture",
+  "summaryId": "fixture-running-001",
+  "activityType": "running",
+  "distanceInMeters": 8200,
+  "durationInSeconds": 2700,
+  "averageHeartRateInBeatsPerMinute": 158,
+  "startTimeInSeconds": 1753280000
+}

@@ -1,0 +1,9 @@
+{
+  "userId": "mock-garmin-user-fixture",
+  "summaryId": "fixture-swimming-001",
+  "activityType": "swimming",
+  "distanceInMeters": 1500,
+  "durationInSeconds": 2400,
+  "averageHeartRateInBeatsPerMinute": 140,
+  "startTimeInSeconds": 1753283600
+}
